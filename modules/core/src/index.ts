@@ -1,3 +1,4 @@
+export type { ResourceProblem } from './constants';
 export * from './git/run';
 export * from './gitlab';
 export * from './gitlab/cache';
@@ -11,6 +12,7 @@ export * from './providers/types';
 export * from './releases';
 export * from './releases/binaries';
 export * from './releases/download';
+export * from './releases/resource-error';
 export * from './releases/ruby';
 export * from './runtimes';
 export * from './session';

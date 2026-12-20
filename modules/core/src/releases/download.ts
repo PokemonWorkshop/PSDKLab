@@ -3,6 +3,7 @@ import { rename, rm } from 'node:fs/promises';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream } from 'node:stream/web';
+import { ResourceError } from './resource-error';
 
 export interface Progress {
   received: number;
@@ -17,6 +18,8 @@ export async function downloadFile(
   fetchFn: typeof fetch = fetch,
 ): Promise<void> {
   const res = await fetchFn(url, { redirect: 'follow' });
+  if (res.status === 404)
+    throw new ResourceError('no-asset', `Not published: ${url}`);
   if (!res.ok || !res.body)
     throw new Error(`Download failed (HTTP ${res.status}): ${url}`);
   const total = Number(res.headers.get('content-length')) || 0;

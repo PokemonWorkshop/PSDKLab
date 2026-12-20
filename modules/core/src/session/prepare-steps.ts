@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { headCommit } from '../git/run';
 import { checkPsdkCli } from '../psdk-cli/runner';
-import { installBinaries, latestBinariesVersion } from '../releases/binaries';
+import { installBinaries, latestBinaries } from '../releases/binaries';
 import { psdkRuby } from '../releases/ruby';
 import type { Runtimes } from '../runtimes/layout';
 import type { DemoInfo } from './demo';
@@ -29,12 +29,12 @@ export async function installTools(
   report: Report,
   fetchFn?: typeof fetch,
 ): Promise<InstalledTools> {
-  const binariesVersion = await latestBinariesVersion(fetchFn);
+  const release = await latestBinaries(fetchFn);
   let downloaded = false;
   const binariesDir = await installBinaries({
     rt,
     cacheDir,
-    version: binariesVersion,
+    ...release,
     fetchFn,
     onProgress: (p) => {
       downloaded = true;
@@ -50,7 +50,7 @@ export async function installTools(
   const ruby = psdkRuby(binariesDir);
   const tools = await checkPsdkCli(rt, ruby);
   report.done(downloaded ? undefined : { kind: 'cached' });
-  return { binariesVersion, binariesDir, ruby, tools };
+  return { binariesVersion: release.version, binariesDir, ruby, tools };
 }
 
 const target = (

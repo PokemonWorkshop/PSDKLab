@@ -101,6 +101,13 @@
       "verify": "Some session files are missing.",
       "ready": "The session could not be saved."
     },
+    "problem": {
+      "no-asset": "No PSDK binaries are published for your system.",
+      "checksum-mismatch": "The PSDK binaries received do not match the published checksum.",
+      "unreadable": "The PSDK binaries archive could not be extracted.",
+      "incomplete": "Required files are missing from the PSDK binaries."
+    },
+    "problemAdvice": "These binaries were refused and no other version is used instead. Your other projects stay untouched. Try again. If it keeps failing, attach the diagnostic details to your feedback.",
     "downloadAdvice": "Check your connection, then try again. Resources already downloaded and checked stay available in the cache.",
     "advice": "Try again. If it keeps failing, attach the diagnostic details to your feedback.",
     "retry": "Try again",
