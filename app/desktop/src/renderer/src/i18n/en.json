@@ -183,6 +183,16 @@
     "gameRunning": "Close this session’s game first.",
     "removeError": "Could not remove: {{message}}"
   },
+  "update": {
+    "available": "PSDK Lab {{version}} is available.",
+    "downloading": "Downloading PSDK Lab {{version}}… {{percent}}%",
+    "ready": "PSDK Lab {{version}} is ready. Restart now, or it will be installed when you close the app.",
+    "failed": "PSDK Lab {{version}} could not be downloaded.",
+    "download": "Download",
+    "retry": "Try again",
+    "install": "Restart and install",
+    "open": "Open the download page ↗"
+  },
   "titlebar": {
     "minimize": "Minimize",
     "maximize": "Maximize",

@@ -32,6 +32,12 @@ const api: Api = {
     signOut: () => ipcRenderer.invoke(IPC.authSignOut),
     onChange: (cb) => subscribe<AuthStatus>(IPC.authChanged, cb),
   },
+  updates: {
+    check: () => ipcRenderer.invoke(IPC.updateCheck),
+    download: () => ipcRenderer.invoke(IPC.updateDownload),
+    onProgress: (cb) => subscribe<number>(IPC.updateProgress, cb),
+    install: () => ipcRenderer.invoke(IPC.updateInstall),
+  },
   listMrs: (force = false) => ipcRenderer.invoke(IPC.listMrs, force),
   checkRuntimes: () => ipcRenderer.invoke(IPC.checkRuntimes),
   prepareSession: (mr) => ipcRenderer.invoke(IPC.prepareSession, mr),
