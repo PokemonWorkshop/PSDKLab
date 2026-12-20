@@ -12,7 +12,8 @@ import { SelectScreen } from './screens/SelectScreen';
 /** Choose an MR → prepare its session → launch and test, as on the mock-ups. */
 export function App() {
   const [snapshot, send] = useMachine(workflowMachine);
-  const { mr, steps, startedAt, failedStep, session, error } = snapshot.context;
+  const { mr, steps, startedAt, failedStep, problem, session, error } =
+    snapshot.context;
   const state = snapshot.value;
   const { sessions, refresh } = useSessions();
 
@@ -54,6 +55,7 @@ export function App() {
         <FailedScreen
           mr={mr}
           step={failedStep}
+          problem={problem}
           error={error}
           onRetry={() => send({ type: 'PREPARE' })}
           onBack={() => send({ type: 'BACK' })}

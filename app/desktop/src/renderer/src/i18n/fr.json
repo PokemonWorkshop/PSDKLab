@@ -101,6 +101,13 @@
       "verify": "Des fichiers de la session manquent.",
       "ready": "La session n’a pas pu être enregistrée."
     },
+    "problem": {
+      "no-asset": "Aucun binaire PSDK n’est publié pour votre système.",
+      "checksum-mismatch": "Les binaires PSDK reçus ne correspondent pas à l’empreinte publiée.",
+      "unreadable": "L’archive des binaires PSDK n’a pas pu être extraite.",
+      "incomplete": "Des fichiers requis manquent dans les binaires PSDK."
+    },
+    "problemAdvice": "Ces binaires ont été refusés et aucune autre version n’est utilisée à la place. Vos autres projets restent intacts. Réessayez. Si le problème persiste, joignez les détails du diagnostic à votre retour.",
     "downloadAdvice": "Vérifiez votre connexion, puis réessayez. Les ressources déjà téléchargées et vérifiées restent disponibles dans le cache.",
     "advice": "Réessayez. Si le problème persiste, joignez les détails du diagnostic à votre retour.",
     "retry": "Réessayer",

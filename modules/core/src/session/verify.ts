@@ -30,6 +30,27 @@ export function rubyLibraries(
     : [];
 }
 
+/** Files the PSDK binaries must contain to run a game. */
+function binariesFiles(
+  binariesDir: string,
+  platform = process.platform,
+): string[] {
+  const libDir =
+    platform === 'win32'
+      ? join(binariesDir, 'lib')
+      : join(binariesDir, 'ruby-dist', 'lib');
+  return [
+    psdkRuby(binariesDir, platform).bin,
+    ...rubyLibraries(binariesDir, platform),
+    join(libDir, platform === 'darwin' ? 'LiteRGSS.bundle' : 'LiteRGSS.so'),
+  ];
+}
+
+/** Required files missing from the extracted PSDK binaries. */
+export function missingBinaries(binariesDir: string): string[] {
+  return binariesFiles(binariesDir).filter((f) => !existsSync(f));
+}
+
 /**
  * Files a session needs to be playable. "Ready" is only reported when all of
  * them exist (and the lock with the prepared versions is written).
@@ -39,10 +60,6 @@ export function requiredFiles(
   binariesDir: string,
   platform = process.platform,
 ): string[] {
-  const libDir =
-    platform === 'win32'
-      ? join(binariesDir, 'lib')
-      : join(binariesDir, 'ruby-dist', 'lib');
   return [
     join(gameDir, 'project.studio'), // the demo
     join(gameDir, 'Game.rb'), // entry point
@@ -51,9 +68,7 @@ export function requiredFiles(
     join(gameDir, 'pokemonsdk', 'scripts', 'ScriptLoad.rb'),
     join(gameDir, 'Data', 'System.rxdata'), // rebuilt by --util=restore
     join(gameDir, 'Data', 'MapInfos.rxdata'),
-    psdkRuby(binariesDir, platform).bin, // PSDK binaries
-    ...rubyLibraries(binariesDir, platform),
-    join(libDir, platform === 'darwin' ? 'LiteRGSS.bundle' : 'LiteRGSS.so'),
+    ...binariesFiles(binariesDir, platform),
   ];
 }
 

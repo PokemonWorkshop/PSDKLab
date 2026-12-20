@@ -1,11 +1,14 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import type { Runtimes } from '../runtimes/layout';
+import { missingBinaries } from '../session/verify';
 import { downloadFile, moveDir, type Progress } from './download';
 import { releaseCacheDir } from './index';
+import { ResourceError } from './resource-error';
 import { psdkRuby } from './ruby';
 
 const run = promisify(execFile);
@@ -18,18 +21,38 @@ const rmOpts = {
   retryDelay: 200,
 } as const;
 
-/** Archive name of the official release for an OS. */
-export function binariesAsset(platform = process.platform): string {
-  if (platform === 'win32') return 'Windows.7z';
-  if (platform === 'linux') return 'Linux.7z';
-  if (platform === 'darwin') return 'MacOS.7z';
-  throw new Error(`No PSDK binaries for ${platform}`);
+/** Official archives, each built for one architecture, and their key in version.json. */
+const ASSETS: Record<string, { name: string; key: string }> = {
+  'win32-x64': { name: 'Windows.7z', key: 'windows' },
+  'linux-x64': { name: 'Linux.7z', key: 'linux' },
+  'darwin-arm64': { name: 'MacOS.7z', key: 'macos' },
+};
+
+/** Archive of the official release for a system. */
+export function binariesAsset(
+  platform: string = process.platform,
+  arch: string = process.arch,
+) {
+  const asset = ASSETS[`${platform}-${arch}`];
+  if (!asset)
+    throw new ResourceError(
+      'no-asset',
+      `No PSDK binaries for ${platform} ${arch}`,
+    );
+  return asset;
 }
 
-/** Latest published version, from the release's version.json */
-export async function latestBinariesVersion(
+export interface BinariesRelease {
+  version: string;
+  /** SHA-1 published for this system, if any. */
+  sha1?: string;
+}
+
+/** Latest release, from its version.json */
+export async function latestBinaries(
   fetchFn: typeof fetch = fetch,
-): Promise<string> {
+): Promise<BinariesRelease> {
+  const { key } = binariesAsset();
   const res = await fetchFn(`${RELEASES}/latest/download/version.json`, {
     redirect: 'follow',
   });
@@ -37,45 +60,82 @@ export async function latestBinariesVersion(
     throw new Error(
       `Latest PSDK binaries version not found (HTTP ${res.status})`,
     );
-  const { version } = (await res.json()) as { version?: string };
-  if (!version) throw new Error('version.json has no "version" field');
-  return version;
+  const json = (await res.json()) as Record<string, string | undefined>;
+  if (!json.version) throw new Error('version.json has no "version" field');
+  return { version: json.version, sha1: json[key] };
 }
 
-export interface InstallOptions {
+export interface InstallOptions extends BinariesRelease {
   rt: Runtimes;
   cacheDir: string; // <userData>/cache
-  version: string;
   onProgress?: (p: Progress) => void;
   fetchFn?: typeof fetch;
+}
+
+/** Compares with the published checksum. Without one, nothing is checked or claimed. */
+async function checkSha1(archive: string, name: string, expected?: string) {
+  if (!expected) return;
+  const actual = createHash('sha1')
+    .update(await readFile(archive))
+    .digest('hex');
+  if (actual !== expected.toLowerCase())
+    throw new ResourceError(
+      'checksum-mismatch',
+      `${name}: published SHA-1 ${expected}, received ${actual}`,
+    );
+}
+
+async function extract(
+  sevenZip: string,
+  archive: string,
+  dest: string,
+  name: string,
+) {
+  try {
+    await run(sevenZip, ['x', '-y', `-o${dest}`, archive], {
+      windowsHide: true,
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  } catch (err) {
+    // A number is the exit code of 7za, anything else means it did not run.
+    if (typeof (err as { code?: unknown }).code !== 'number') throw err;
+    throw new ResourceError('unreadable', `${name}: ${(err as Error).message}`);
+  }
 }
 
 /**
  * Makes sure cache/binaries/<version> holds the extracted PSDK binaries and
  * returns that folder. Done once per version; a `.complete` marker is written
- * last, so an interrupted download is redone instead of half-used.
+ * last, so an interrupted download is redone instead of half-used. A refused
+ * archive is deleted, so trying again starts from a new download.
  */
 export async function installBinaries(opts: InstallOptions): Promise<string> {
   const dir = releaseCacheDir(opts.cacheDir, 'binaries', opts.version);
-  if (existsSync(join(dir, '.complete'))) return dir;
+  const complete = existsSync(join(dir, '.complete'));
+  if (complete && missingBinaries(dir).length === 0) return dir;
 
+  const asset = binariesAsset().name;
+  const name = `PSDK binaries ${opts.version} (${asset})`;
   const archive = `${dir}.7z`;
   const tmp = `${dir}.tmp`;
   await mkdir(join(dir, '..'), { recursive: true });
   await Promise.all([rm(dir, rmOpts), rm(tmp, rmOpts)]);
-  const url = `${RELEASES}/download/${opts.version}/${binariesAsset()}`;
-  await downloadFile(url, archive, opts.onProgress, opts.fetchFn);
-
-  await run(opts.rt.sevenZip, ['x', '-y', `-o${tmp}`, archive], {
-    windowsHide: true,
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  await moveDir(tmp, dir);
-  const ruby = psdkRuby(dir);
-  if (!existsSync(ruby.bin))
-    throw new Error(`Ruby not found in the PSDK binaries: ${ruby.bin}`);
-  if (process.platform !== 'win32') await chmod(ruby.bin, 0o755);
-  await writeFile(join(dir, '.complete'), opts.version);
-  await rm(archive, { force: true });
-  return dir;
+  try {
+    const url = `${RELEASES}/download/${opts.version}/${asset}`;
+    await downloadFile(url, archive, opts.onProgress, opts.fetchFn);
+    await checkSha1(archive, name, opts.sha1);
+    await extract(opts.rt.sevenZip, archive, tmp, name);
+    const missing = missingBinaries(tmp).map((f) => relative(tmp, f));
+    if (missing.length > 0)
+      throw new ResourceError(
+        'incomplete',
+        `${name}, missing:\n${missing.join('\n')}`,
+      );
+    if (process.platform !== 'win32') await chmod(psdkRuby(tmp).bin, 0o755);
+    await moveDir(tmp, dir);
+    await writeFile(join(dir, '.complete'), opts.version);
+    return dir;
+  } finally {
+    await Promise.all([rm(archive, rmOpts), rm(tmp, rmOpts)]);
+  }
 }

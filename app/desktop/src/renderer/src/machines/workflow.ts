@@ -1,4 +1,10 @@
-import type { MergeRequest, SessionStep, StepUpdate } from '@psdk-lab/core';
+import type {
+  MergeRequest,
+  ResourceProblem,
+  SessionStep,
+  StepUpdate,
+} from '@psdk-lab/core';
+import { RESOURCE_PROBLEMS } from '@psdk-lab/core/constants';
 import { assign, fromPromise, setup } from 'xstate';
 import type { MrSelection, SessionReport } from '../../../shared/ipc';
 
@@ -17,6 +23,7 @@ export interface WorkflowContext {
   steps: StepStates;
   startedAt: number | null; // when the preparation started (elapsed time)
   failedStep: SessionStep | null;
+  problem: ResourceProblem | null; // the resource was refused, and why
   session: SessionReport | null;
   error: string | null;
   replace: string[]; // older sessions of the MR to remove once prepared
@@ -41,15 +48,22 @@ const STEPS: SessionStep[] = [
   'ready',
 ];
 
-/** "[binaries] HTTP 503" → step and message (the core tags failures with their step). */
+/**
+ * "[binaries] HTTP 503" → step and message (the core tags failures with their
+ * step), "[binaries/incomplete] ..." also has the problem of a refused resource.
+ */
 export function splitFailure(message: string): {
   step: SessionStep | null;
+  problem: ResourceProblem | null;
   message: string;
 } {
-  const m = /^\[(\w+)\] ([\s\S]*)$/.exec(message);
+  const m = /^\[(\w+)(?:\/([\w-]+))?\] ([\s\S]*)$/.exec(message);
   const step =
     m && (STEPS as string[]).includes(m[1]) ? (m[1] as SessionStep) : null;
-  return step ? { step, message: m![2] } : { step: null, message };
+  const problem = RESOURCE_PROBLEMS.find((p) => p === m?.[2]) ?? null;
+  return step
+    ? { step, problem, message: m![3] }
+    : { step: null, problem: null, message };
 }
 
 /**
@@ -77,6 +91,7 @@ export const workflowMachine = setup({
     steps: {},
     startedAt: null,
     failedStep: null,
+    problem: null,
     session: null,
     error: null,
     replace: [],
@@ -106,6 +121,7 @@ export const workflowMachine = setup({
         steps: {},
         startedAt: () => Date.now(),
         failedStep: null,
+        problem: null,
         error: null,
         session: null,
       }),
@@ -123,12 +139,18 @@ export const workflowMachine = setup({
         onError: {
           target: 'failed',
           actions: assign(({ event, context }) => {
-            const { step, message } = splitFailure(ipcMessage(event.error));
+            const { step, problem, message } = splitFailure(
+              ipcMessage(event.error),
+            );
             // Untagged failure: the first step still running is the likely culprit.
             const running = STEPS.find(
               (s) => context.steps[s]?.state === 'active',
             );
-            return { error: message, failedStep: step ?? running ?? null };
+            return {
+              error: message,
+              problem,
+              failedStep: step ?? running ?? null,
+            };
           }),
         },
       },

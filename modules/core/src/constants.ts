@@ -12,6 +12,15 @@ export function sessionId(mrIid: number, sha: string): string {
   return `mr-${mrIid}-${sha.slice(0, 7)}`;
 }
 
+/** Why a downloaded resource is refused (it never becomes ready). */
+export const RESOURCE_PROBLEMS = [
+  'no-asset', // nothing published for this system
+  'checksum-mismatch', // not the file announced by the release
+  'unreadable', // the archive cannot be extracted
+  'incomplete', // extracted, but required files are missing
+] as const;
+export type ResourceProblem = (typeof RESOURCE_PROBLEMS)[number];
+
 /** PSDK Lab OAuth application ID (not secret). Empty: token sign-in only. */
 export const GITLAB_CLIENT_ID = '';
 
