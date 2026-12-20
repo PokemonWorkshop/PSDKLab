@@ -55,6 +55,13 @@ Requirements: Node.js 20+. Nothing else: Git, the psdk-cli gem and the PSDK bina
 
 Layout: `app/desktop` (Electron + React), `modules/core` (all the logic, no Electron), `modules/eslint-config` (shared rules), `runtimes/` (bundled tools).
 
+### Release
+
+1. Set the new version in `package.json` and `app/desktop/package.json`, run `npm install`, then merge.
+2. Publish a GitHub release whose tag is that version (`0.0.5` or `v0.0.5`).
+
+The `Release` workflow then builds the Windows installer, the Linux AppImage and the universal macOS `.dmg`, and attaches them to the release. Installed apps look there for updates when they start. On macOS the app is not signed, so it only links to the new version.
+
 ### Bundled tools
 
 `npm run prepare:runtimes` builds `runtimes/dist/` for the current OS (Windows, Linux or macOS): portable Git (dugite-native), the published `psdk-cli` and `thor` gems unpacked unchanged from rubygems.org, and 7za. Every URL, version and SHA-256 is pinned in `runtimes/versions.json`. There is no Ruby here: psdk-cli runs with the Ruby shipped in the PSDK binaries.

@@ -1,7 +1,7 @@
 {
   "name": "psdk-lab",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.5",
   "workspaces": [
     "app/*",
     "modules/*"

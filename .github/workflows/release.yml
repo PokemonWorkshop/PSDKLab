@@ -1,0 +1,73 @@
+# Publishing a GitHub release builds the app and attaches the installers to it.
+# "Run workflow" does a test build: the installers stay in the workflow run.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows, runner: windows-latest, args: --win --x64 }
+          - { os: linux, runner: ubuntu-latest, args: --linux --x64 }
+          - { os: macos, runner: macos-latest, args: --mac --universal }
+    steps:
+      - uses: actions/checkout@v7
+
+      # The updater compares versions: a tag that differs would break updates.
+      - name: Check that the tag matches the app version
+        if: github.event_name == 'release'
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p "require('./app/desktop/package.json').version")
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "::error::Tag $TAG does not match version $version of app/desktop/package.json"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run prepare:runtimes
+      - run: npm run package -w @psdk-lab/desktop -- ${{ matrix.args }} --publish never
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            app/desktop/release/PSDK-Lab-*
+            app/desktop/release/latest*.yml
+
+  # Only when the three builds succeeded, so a release is never half filled.
+  publish:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Attach the installers to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" dist/* --clobber

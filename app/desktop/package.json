@@ -1,6 +1,6 @@
 {
   "name": "@psdk-lab/desktop",
-  "version": "0.0.0",
+  "version": "0.0.5",
   "private": true,
   "description": "PSDK Lab",
   "author": "Pokémon Workshop",
@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@xstate/react": "^6.1.0",
+    "electron-updater": "^6.8.11",
     "i18next": "^27.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

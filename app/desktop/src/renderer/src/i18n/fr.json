@@ -183,6 +183,16 @@
     "gameRunning": "Fermez d’abord le jeu de cette session.",
     "removeError": "Suppression impossible : {{message}}"
   },
+  "update": {
+    "available": "PSDK Lab {{version}} est disponible.",
+    "downloading": "Téléchargement de PSDK Lab {{version}}… {{percent}} %",
+    "ready": "PSDK Lab {{version}} est prêt. Redémarrez maintenant, sinon il s’installera à la fermeture de l’app.",
+    "failed": "PSDK Lab {{version}} n’a pas pu être téléchargé.",
+    "download": "Télécharger",
+    "retry": "Réessayer",
+    "install": "Redémarrer et installer",
+    "open": "Ouvrir la page de téléchargement ↗"
+  },
   "titlebar": {
     "minimize": "Réduire",
     "maximize": "Agrandir",

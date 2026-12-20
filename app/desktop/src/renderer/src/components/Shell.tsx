@@ -4,6 +4,7 @@ import type { RuntimeReport } from '../../../shared/ipc';
 import { WorkshopIcon } from '../assets/WorkshopIcon';
 import { SettingsDialog } from './SettingsDialog';
 import { TitleBar } from './TitleBar';
+import { UpdateBar } from './UpdateBar';
 import { UserMenu } from './UserMenu';
 
 function Header() {
@@ -106,6 +107,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <div className="app">
       <TitleBar />
       <Header />
+      <UpdateBar />
       <main className="main">{children}</main>
       <Footer />
     </div>

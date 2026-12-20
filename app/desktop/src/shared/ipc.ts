@@ -33,6 +33,10 @@ export const IPC = {
   listDiscussions: 'mr:discussions',
   comment: 'mr:comment',
   appInfo: 'app:info',
+  updateCheck: 'update:check',
+  updateDownload: 'update:download',
+  updateProgress: 'update:progress',
+  updateInstall: 'update:install',
 } as const;
 
 export type RuntimeReport = RuntimeStatus & { root: string };
@@ -97,6 +101,27 @@ export interface AppInfo {
   chrome: string;
 }
 
+/** Page of the installers, for what the app cannot install by itself. */
+export const RELEASES_URL =
+  'https://github.com/PokemonWorkshop/PSDKLab/releases/latest';
+
+/** A newer version of PSDK Lab. `manual`: to download from RELEASES_URL. */
+export interface UpdateInfo {
+  version: string;
+  manual: boolean;
+}
+
+export interface UpdatesApi {
+  /** null: up to date (or running in development). */
+  check(): Promise<UpdateInfo | null>;
+  /** Resolves once downloaded and verified. */
+  download(): Promise<void>;
+  /** Download progress, 0 to 100. */
+  onProgress(cb: (percent: number) => void): () => void;
+  /** Closes the app, installs and starts it again. */
+  install(): Promise<void>;
+}
+
 /** The GitLab account, as the interface may see it (never the tokens). */
 export interface AuthApi {
   status(): Promise<AuthStatus>;
@@ -122,6 +147,7 @@ export interface WindowApi {
 export interface Api {
   window: WindowApi;
   auth: AuthApi;
+  updates: UpdatesApi;
   /** Cached for a few minutes, `force` re-asks GitLab unless it is rate limiting us. */
   listMrs(force?: boolean): Promise<MrList>;
   checkRuntimes(): Promise<RuntimeReport>;

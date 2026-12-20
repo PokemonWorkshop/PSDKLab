@@ -11,9 +11,24 @@ files:
 extraResources:
   - from: ../../runtimes/dist
     to: runtimes
+# No space in the names: GitHub would rename the files and break the updates.
+artifactName: PSDK-Lab-${version}-${os}-${arch}.${ext}
+# Where the app looks for updates (electron-updater).
+publish:
+  provider: github
+  owner: PokemonWorkshop
+  repo: PSDKLab
 win:
   target: nsis
-  icon: resources/icon-256.png # electron-builder needs at least 256x256
+  icon: resources/icon.ico
 linux:
   target: AppImage
-  icon: resources/icon-256.png
+  icon: resources/icon.png
+  executableName: psdk-lab # the default, from the package name, has a forbidden "@"
+mac:
+  target: dmg
+  icon: resources/icon.icns
+  category: public.app-category.developer-tools
+  identity: '-' # ad-hoc signature: no Apple certificate, but Apple Silicon needs one
+  # Git and 7za are the Apple Silicon ones in both halves of the universal app.
+  x64ArchFiles: Contents/Resources/runtimes/**
