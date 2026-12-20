@@ -6,6 +6,8 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+  push:
+    branches: ['29-mise-en-place-de-la-ci-de-compilation']
 
 permissions:
   contents: read
